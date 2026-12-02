@@ -519,6 +519,7 @@ Helpers::AbstractState<DataType> const & StateSettings::process(DataType & data)
         }
         else
         {
+            data.applySettings = false;
             nextState = &stateClock;
         }
     }
