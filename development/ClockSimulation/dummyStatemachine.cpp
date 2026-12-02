@@ -297,12 +297,26 @@ void StateClock::init(DataType & data) const
     data.clockGui.dotLower.set(true);
 
     data.timestamp = std::chrono::system_clock::now() - std::chrono::minutes(1);
+
+    data.initialDownLongReleased = data.buttonSettings.isUp();
+    data.forceInitialDisplayUpdate = true;
 }
 
 Helpers::AbstractState<DataType> const & StateClock::process(DataType & data) const
 {
     Helpers::AbstractState<DataType> const * nextState = this;
-    if (data.buttonOnOffOrDown.isSingleDownShortFinished())
+    if (not data.initialDownLongReleased)
+    {
+        if (data.buttonSettings.isUp())
+        {
+            data.initialDownLongReleased = true;
+        }
+        else
+        {
+            // intentionally empty
+        }
+    }
+    else if (data.buttonOnOffOrDown.isSingleDownShortFinished())
     {
         nextState = &stateOff;
     }
@@ -312,27 +326,33 @@ Helpers::AbstractState<DataType> const & StateClock::process(DataType & data) co
     }
     else
     {
-        std::chrono::system_clock::time_point const timestamp = std::chrono::system_clock::now();
+        // intentionally empty
+    }
 
-        data.updateDisplay = timesChangedPerceptibly(data.timestamp, timestamp);
 
-        if (data.updateDisplay)
+    std::chrono::system_clock::time_point const timestamp = std::chrono::system_clock::now();
+
+    data.updateDisplay = data.forceInitialDisplayUpdate || timesChangedPerceptibly(data.timestamp, timestamp);
+
+    if (data.updateDisplay)
+    {
+        data.forceInitialDisplayUpdate = false;
+
+        bool const successfull = applyTimestampToClockGui(timestamp + data.timeOffset, data.clockGui);
+        if (successfull)
         {
-            bool const successfull = applyTimestampToClockGui(timestamp + data.timeOffset, data.clockGui);
-            if (successfull)
-            {
-                data.timestamp = timestamp;
-            }
-            else
-            {
-                // intentionally empty
-            }
+            data.timestamp = timestamp;
         }
         else
         {
             // intentionally empty
         }
     }
+    else
+    {
+        // intentionally empty
+    }
+
     return *nextState;
 }
 
@@ -358,6 +378,8 @@ void StateSettings::init(DataType & data) const
     data.timestamp = std::chrono::system_clock::now() + data.timeOffset;
     data.timeOffset = std::chrono::minutes(0);
     data.selection = SettingsSelection::hours10;
+
+    data.applySettings = true;
 
     data.delay = settingsTimeout;
 
@@ -387,6 +409,11 @@ Helpers::AbstractState<DataType> const & StateSettings::process(DataType & data)
     else if (data.buttonOnOffOrDown.isSingleDownShortFinished())
     {
         modification = ValueModification::down;
+    }
+    else if (data.buttonSettings.isDownLong())
+    {
+        data.applySettings = false;
+        nextState = &stateClock;
     }
     else if (data.buttonSettings.isSingleDownShortFinished())
     {
@@ -501,10 +528,17 @@ Helpers::AbstractState<DataType> const & StateSettings::process(DataType & data)
 
 void StateSettings::deinit(DataType & data) const
 {
-    // Recalc offset to match current time.
-    std::chrono::system_clock::time_point const now = std::chrono::system_clock::now();
-    std::chrono::system_clock::time_point const set = data.timestamp;
-    data.timeOffset = set - now;
+    if (data.applySettings)
+    {
+        // Recalc offset to match current time.
+        std::chrono::system_clock::time_point const now = std::chrono::system_clock::now();
+        std::chrono::system_clock::time_point const set = data.timestamp;
+        data.timeOffset = set - now;
+    }
+    else
+    {
+        // intentionally empty
+    }
 }
 
 

@@ -61,6 +61,7 @@ struct DataType
     bool initialDownLongReleased;
     int delay;
     SettingsSelection selection;
+    bool applySettings;
 
     bool updateDisplay;
 
@@ -79,6 +80,7 @@ struct DataType
         , initialDownLongReleased(true)
         , delay(-1)
         , selection(SettingsSelection::hours10)
+        , applySettings(false)
         , updateDisplay(false)
     {
         // intentionally empty
