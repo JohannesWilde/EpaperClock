@@ -479,7 +479,7 @@ Helpers::AbstractState<DataType> const & StateSettings::process(DataType & data)
         // intentionally empty
     }
 
-    if (interacted || data.initialDownLongReleased)
+    if (interacted || not data.initialDownLongReleased)
     {
         // Reset timeout.
         data.delay = settingsTimeout;
